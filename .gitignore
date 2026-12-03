@@ -1,0 +1,18 @@
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Logs
+*.log
+psql_error.log
+
+# Configuraciones locales
+.env
+.env.local
+
+# Archivos temporales de editores
+.vscode/
+.idea/
+*.tmp
