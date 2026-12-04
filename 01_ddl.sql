@@ -1,18 +1,22 @@
 -- =====================================================================
--- v0.4 (20/10/2023) - Validacion con pglast: sentencias DDL parseadas OK
--- Sin cambios de esquema - solo validacion sintactica
+-- v0.5 (24/10/2023) - Acta 2: separar comision_pago + metodo_pago + semana
+-- Cambios tras Acta 2 con la duena:
+--   1) comision_pago como tabla separada (las comisiones se pagan semanalmente)
+--   2) metodo_pago como tabla catologo (FK en detalle_orden y movimiento_caja)
+--   3) caja renombrada a movimiento_caja con id_metodo FK y concepto CHECK
 -- Salon de Belleza MUSA - Hugo Cespedes - UCSP Bolivia
 -- =====================================================================
 
-DROP TABLE IF EXISTS movimiento_producto CASCADE;
+DROP TABLE IF EXISTS comision_pago     CASCADE;
+DROP TABLE IF EXISTS movimiento_caja  CASCADE;
 DROP TABLE IF EXISTS detalle_orden   CASCADE;
 DROP TABLE IF EXISTS orden_servicio  CASCADE;
-DROP TABLE IF EXISTS caja            CASCADE;
 DROP TABLE IF EXISTS cliente         CASCADE;
 DROP TABLE IF EXISTS producto        CASCADE;
 DROP TABLE IF EXISTS categoria_producto CASCADE;
 DROP TABLE IF EXISTS servicio        CASCADE;
 DROP TABLE IF EXISTS categoria_servicio CASCADE;
+DROP TABLE IF EXISTS metodo_pago        CASCADE;
 DROP TABLE IF EXISTS profesional     CASCADE;
 
 CREATE TABLE profesional (
@@ -89,12 +93,19 @@ CREATE TABLE orden_servicio (
     CONSTRAINT ck_ord_total CHECK (total >= 0)
 );
 
+CREATE TABLE metodo_pago (
+    id_metodo        SERIAL       PRIMARY KEY,
+    nombre           VARCHAR(20)  NOT NULL UNIQUE,
+    descripcion      VARCHAR(100),
+    CONSTRAINT ck_met_nombre CHECK (nombre IN ('EFECTIVO','QR','TARJETA','TRANSFERENCIA'))
+);
+
 CREATE TABLE detalle_orden (
     id_detalle            SERIAL        PRIMARY KEY,
     id_orden              INTEGER       NOT NULL,
     id_servicio           INTEGER       NOT NULL,
     id_profesional        INTEGER       NOT NULL,
-    metodo_pago           VARCHAR(20),
+    id_metodo             INTEGER       NOT NULL,
     precio_cobrado        NUMERIC(10,2) NOT NULL,
     porcentaje_comision   NUMERIC(5,2)  NOT NULL,
     monto_comision        NUMERIC(10,2) NOT NULL,
@@ -105,19 +116,40 @@ CREATE TABLE detalle_orden (
         REFERENCES servicio(id_servicio) ON DELETE RESTRICT,
     CONSTRAINT fk_det_pro FOREIGN KEY (id_profesional)
         REFERENCES profesional(id_profesional) ON DELETE RESTRICT,
+    CONSTRAINT fk_det_met FOREIGN KEY (id_metodo)
+        REFERENCES metodo_pago(id_metodo) ON DELETE RESTRICT,
     CONSTRAINT ck_det_precio     CHECK (precio_cobrado > 0),
     CONSTRAINT ck_det_porcentaje CHECK (porcentaje_comision >= 0 AND porcentaje_comision <= 100)
 );
 
-CREATE TABLE caja (
+CREATE TABLE movimiento_caja (
     id_movimiento    SERIAL        PRIMARY KEY,
     fecha            TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     tipo             VARCHAR(10)   NOT NULL,
     monto            NUMERIC(10,2) NOT NULL,
+    id_metodo        INTEGER       NOT NULL,
     concepto         VARCHAR(40)   NOT NULL,
     detalle          VARCHAR(200),
-    CONSTRAINT ck_caj_tipo  CHECK (tipo IN ('INGRESO','EGRESO')),
-    CONSTRAINT ck_caj_monto CHECK (monto > 0)
+    id_detalle_orden INTEGER,
+    CONSTRAINT fk_caj_met FOREIGN KEY (id_metodo)
+        REFERENCES metodo_pago(id_metodo) ON DELETE RESTRICT,
+    CONSTRAINT fk_caj_det FOREIGN KEY (id_detalle_orden)
+        REFERENCES detalle_orden(id_detalle) ON DELETE SET NULL,
+    CONSTRAINT ck_caj_tipo     CHECK (tipo IN ('INGRESO','EGRESO')),
+    CONSTRAINT ck_caj_monto    CHECK (monto > 0),
+    CONSTRAINT ck_caj_concepto CHECK (concepto IN ('VENTA_SERVICIO','VENTA_PRODUCTO','COMPRA_PRODUCTO','GASTO_FIJO','GASTO_VARIABLE','COMISION','SALARIO','ALQUILER','SERVICIOS_BASICOS','ALMUERZO','PASAJE','PROPINA','OTRO'))
+);
+
+CREATE TABLE comision_pago (
+    id_comision      SERIAL        PRIMARY KEY,
+    id_profesional   INTEGER       NOT NULL,
+    fecha_pago       DATE          NOT NULL DEFAULT CURRENT_DATE,
+    semana           VARCHAR(20)   NOT NULL,
+    monto            NUMERIC(10,2) NOT NULL,
+    observacion      VARCHAR(200),
+    CONSTRAINT fk_com_pro FOREIGN KEY (id_profesional)
+        REFERENCES profesional(id_profesional) ON DELETE RESTRICT,
+    CONSTRAINT ck_com_monto CHECK (monto > 0)
 );
 
 CREATE TABLE movimiento_producto (
@@ -136,4 +168,4 @@ CREATE TABLE movimiento_producto (
     CONSTRAINT ck_mov_cantidad CHECK (cantidad > 0)
 );
 
--- Fin v0.4 (sin cambios de esquema - solo validacion)
+-- Fin v0.5
