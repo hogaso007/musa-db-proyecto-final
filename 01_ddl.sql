@@ -1,10 +1,10 @@
 -- =====================================================================
--- v0.2 (12/10/2023) - Fix: id_cliente nullable (RN-08)
--- Cambio: id_cliente en orden_servicio pasa de NOT NULL a NULL allowed
--- Motivo: ERROR al cargar Excel - muchas ventas sin cliente identificado
+-- v0.3 (15/10/2023) - Agregar movimiento_producto (historial de stock)
+-- Cambio: nueva tabla movimiento_producto para trazabilidad de inventario
 -- Salon de Belleza MUSA - Hugo Cespedes - UCSP Bolivia
 -- =====================================================================
 
+DROP TABLE IF EXISTS movimiento_producto CASCADE;
 DROP TABLE IF EXISTS detalle_orden   CASCADE;
 DROP TABLE IF EXISTS orden_servicio  CASCADE;
 DROP TABLE IF EXISTS caja            CASCADE;
@@ -120,4 +120,25 @@ CREATE TABLE caja (
     CONSTRAINT ck_caj_monto CHECK (monto > 0)
 );
 
--- Fin v0.2
+-- ---------------------------------------------------------------------
+-- v0.3 (15/10): Agregar movimiento_producto como historial de stock
+-- Motivo: el dueno queria reconstruir el stock en una fecha pasada
+-- Caso especial: tabla de historial para trazabilidad de inventario
+-- =====================================================================
+CREATE TABLE movimiento_producto (
+    id_movimiento    SERIAL        PRIMARY KEY,
+    id_producto      INTEGER       NOT NULL,
+    tipo             VARCHAR(10)   NOT NULL,
+    cantidad         INTEGER       NOT NULL,
+    fecha            TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    motivo           VARCHAR(100),
+    id_orden         INTEGER,
+    CONSTRAINT fk_mov_prod FOREIGN KEY (id_producto)
+        REFERENCES producto(id_producto) ON DELETE RESTRICT,
+    CONSTRAINT fk_mov_ord  FOREIGN KEY (id_orden)
+        REFERENCES orden_servicio(id_orden) ON DELETE SET NULL,
+    CONSTRAINT ck_mov_tipo     CHECK (tipo IN ('ENTRADA','SALIDA')),
+    CONSTRAINT ck_mov_cantidad CHECK (cantidad > 0)
+);
+
+-- Fin v0.3
