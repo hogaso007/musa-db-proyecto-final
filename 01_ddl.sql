@@ -1,9 +1,6 @@
 -- =====================================================================
--- v0.5 (24/10/2023) - Acta 2: separar comision_pago + metodo_pago + semana
--- Cambios tras Acta 2 con la duena:
---   1) comision_pago como tabla separada (las comisiones se pagan semanalmente)
---   2) metodo_pago como tabla catologo (FK en detalle_orden y movimiento_caja)
---   3) caja renombrada a movimiento_caja con id_metodo FK y concepto CHECK
+-- v0.6 (28/10/2023) - Agregar CHECK ck_det_totales (comision + pelu = precio)
+-- Cambio: agregar CHECK de coherencia financiera tras detectar errores de calculo en Excel
 -- Salon de Belleza MUSA - Hugo Cespedes - UCSP Bolivia
 -- =====================================================================
 
@@ -69,7 +66,9 @@ CREATE TABLE producto (
         REFERENCES categoria_producto(id_categoria) ON DELETE RESTRICT,
     CONSTRAINT ck_prod_costo  CHECK (precio_costo > 0),
     CONSTRAINT ck_prod_venta  CHECK (precio_venta > 0),
-    CONSTRAINT ck_prod_stock  CHECK (stock_actual >= 0)
+    CONSTRAINT ck_prod_stock  CHECK (stock_actual >= 0),
+    CONSTRAINT ck_prod_margen CHECK (precio_venta >= precio_costo),
+    CONSTRAINT ck_prod_minimo CHECK (stock_minimo >= 0)
 );
 
 CREATE TABLE cliente (
@@ -88,9 +87,11 @@ CREATE TABLE orden_servicio (
     id_cliente       INTEGER,
     total            NUMERIC(10,2) NOT NULL DEFAULT 0,
     observacion      VARCHAR(200),
+    anulado          BOOLEAN       NOT NULL DEFAULT FALSE,
     CONSTRAINT fk_ord_cli FOREIGN KEY (id_cliente)
         REFERENCES cliente(id_cliente) ON DELETE SET NULL,
-    CONSTRAINT ck_ord_total CHECK (total >= 0)
+    CONSTRAINT ck_ord_total   CHECK (total >= 0),
+    CONSTRAINT ck_ord_anulado CHECK (anulado IN (TRUE, FALSE))
 );
 
 CREATE TABLE metodo_pago (
@@ -119,7 +120,10 @@ CREATE TABLE detalle_orden (
     CONSTRAINT fk_det_met FOREIGN KEY (id_metodo)
         REFERENCES metodo_pago(id_metodo) ON DELETE RESTRICT,
     CONSTRAINT ck_det_precio     CHECK (precio_cobrado > 0),
-    CONSTRAINT ck_det_porcentaje CHECK (porcentaje_comision >= 0 AND porcentaje_comision <= 100)
+    CONSTRAINT ck_det_porcentaje CHECK (porcentaje_comision >= 0 AND porcentaje_comision <= 100),
+    CONSTRAINT ck_det_comision   CHECK (monto_comision >= 0),
+    CONSTRAINT ck_det_pelu       CHECK (monto_pelu >= 0),
+    CONSTRAINT ck_det_totales    CHECK (monto_comision + monto_pelu = precio_cobrado)
 );
 
 CREATE TABLE movimiento_caja (
@@ -168,4 +172,4 @@ CREATE TABLE movimiento_producto (
     CONSTRAINT ck_mov_cantidad CHECK (cantidad > 0)
 );
 
--- Fin v0.5
+-- Fin v0.6
