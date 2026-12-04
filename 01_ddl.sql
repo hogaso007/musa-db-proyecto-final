@@ -1,6 +1,6 @@
 -- =====================================================================
--- v0.3 (15/10/2023) - Agregar movimiento_producto (historial de stock)
--- Cambio: nueva tabla movimiento_producto para trazabilidad de inventario
+-- v0.4 (20/10/2023) - Validacion con pglast: sentencias DDL parseadas OK
+-- Sin cambios de esquema - solo validacion sintactica
 -- Salon de Belleza MUSA - Hugo Cespedes - UCSP Bolivia
 -- =====================================================================
 
@@ -120,11 +120,6 @@ CREATE TABLE caja (
     CONSTRAINT ck_caj_monto CHECK (monto > 0)
 );
 
--- ---------------------------------------------------------------------
--- v0.3 (15/10): Agregar movimiento_producto como historial de stock
--- Motivo: el dueno queria reconstruir el stock en una fecha pasada
--- Caso especial: tabla de historial para trazabilidad de inventario
--- =====================================================================
 CREATE TABLE movimiento_producto (
     id_movimiento    SERIAL        PRIMARY KEY,
     id_producto      INTEGER       NOT NULL,
@@ -141,4 +136,4 @@ CREATE TABLE movimiento_producto (
     CONSTRAINT ck_mov_cantidad CHECK (cantidad > 0)
 );
 
--- Fin v0.3
+-- Fin v0.4 (sin cambios de esquema - solo validacion)
