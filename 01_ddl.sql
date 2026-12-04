@@ -1,8 +1,8 @@
 -- =====================================================================
--- v0.1 (08/10/2023) - Modelo inicial: 9 tablas
+-- v0.2 (12/10/2023) - Fix: id_cliente nullable (RN-08)
+-- Cambio: id_cliente en orden_servicio pasa de NOT NULL a NULL allowed
+-- Motivo: ERROR al cargar Excel - muchas ventas sin cliente identificado
 -- Salon de Belleza MUSA - Hugo Cespedes - UCSP Bolivia
--- Nota: comision_pago NO existe (comisiones registradas inline en caja)
---       caja como tabla simple sin metodo_pago FK ni concepto CHECK
 -- =====================================================================
 
 DROP TABLE IF EXISTS detalle_orden   CASCADE;
@@ -81,11 +81,11 @@ CREATE TABLE orden_servicio (
     id_orden         SERIAL        PRIMARY KEY,
     n_comprobante    VARCHAR(15)   NOT NULL UNIQUE,
     fecha            DATE          NOT NULL DEFAULT CURRENT_DATE,
-    id_cliente       INTEGER       NOT NULL,
+    id_cliente       INTEGER,
     total            NUMERIC(10,2) NOT NULL DEFAULT 0,
     observacion      VARCHAR(200),
     CONSTRAINT fk_ord_cli FOREIGN KEY (id_cliente)
-        REFERENCES cliente(id_cliente) ON DELETE RESTRICT,
+        REFERENCES cliente(id_cliente) ON DELETE SET NULL,
     CONSTRAINT ck_ord_total CHECK (total >= 0)
 );
 
@@ -120,4 +120,4 @@ CREATE TABLE caja (
     CONSTRAINT ck_caj_monto CHECK (monto > 0)
 );
 
--- Fin v0.1
+-- Fin v0.2
